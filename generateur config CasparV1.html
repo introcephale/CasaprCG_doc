@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Générateur CasparCG Simple (Basé sur Consumer Canal)</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background-color: #f4f4f9; 
+            color: #333; 
+        }
+        .container { 
+            max-width: 900px; 
+            margin: auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); 
+        }
+        h1, h2 { color: #0056b3; border-bottom: 2px solid #ddd; padding-bottom: 5px; }
+        label { display: block; margin-top: 15px; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="number"], select { 
+            width: 100%; 
+            padding: 10px; 
+            margin-top: 5px; 
+            border: 1px solid #ccc; 
+            border-radius: 5px; 
+            box-sizing: border-box; 
+        }
+        textarea { 
+            width: 100%; 
+            height: 300px; 
+            padding: 15px; 
+            border: 1px solid #ccc; 
+            border-radius: 5px; 
+            margin-top: 15px; 
+            font-family: 'Courier New', monospace; 
+            background-color: #eee; 
+            resize: vertical;
+        }
+        button { 
+            background-color: #007bff; 
+            color: white; 
+            padding: 12px 20px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            margin-top: 20px; 
+            margin-right: 10px;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #0056b3; }
+        .channel-settings { 
+            border: 1px solid #bbb; 
+            padding: 15px; 
+            margin-top: 15px; 
+            border-radius: 5px; 
+            background-color: #f9f9f9;
+        }
+        .coordinates input { width: 45%; display: inline-block; margin-right: 10px; }
+        .hint { font-size: 0.85em; color: #666; margin-top: 5px; }
+        .warning { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎬 Générateur de Configuration CasparCG (Multi-Canaux)</h1>
+    <p class="hint">Cette version crée une fenêtre sans bordure distincte pour chaque canal, positionnée via les coordonnées X/Y, et **toujours au premier plan**.</p>
+
+    <div class="param-group">
+        <h2>Paramètres de Base</h2>
+        
+        <label for="media-path">Chemin d'Accès aux Médias :</label>
+        <input type="text" id="media-path" value="media/" placeholder="Ex: C:/CasparCG/media/" oninput="generateXml()">
+        <div class="hint">Laissez 'media/' pour le chemin par défaut.</div>
+        
+        <label for="video-mode">Mode Vidéo (Résolution du flux et de la fenêtre) :</label>
+        <select id="video-mode" onchange="updateChannelSettings();">
+            <option value="1080p5000" selected>1080p5000 (Full HD @ 50 ips)</option>
+            <option value="2160p5000">2160p5000 (Ultra HD / 4K @ 50 ips)</option>
+            <option value="576p2500">576p2500</option>
+            <option value="720p2398">720p2398</option>
+            <option value="720p2400">720p2400</option>
+            <option value="720p2500">720p2500</option>
+            <option value="720p2997">720p2997</option>
+            <option value="720p3000">720p3000</option>
+            <option value="720p5000">720p5000</option>
+            <option value="720p5994">720p5994</option>
+            <option value="720p6000">720p6000</option>
+            <option value="1080i5000">1080i5000</option>
+            <option value="1080i5994">1080i5994</option>
+            <option value="1080i6000">1080i6000</option>
+            <option value="1080p2398">1080p2398</option>
+            <option value="1080p2400">1080p2400</option>
+            <option value="1080p2500">1080p2500</option>
+            <option value="1080p2997">1080p2997</option>
+            <option value="1080p3000">1080p3000</option>
+            <option value="1080p5994">1080p5994</option>
+            <option value="1080p6000">1080p6000</option>
+            <option value="1556p2398">1556p2398</option>
+            <option value="1556p2400">1556p2400</option>
+            <option value="1556p2500">1556p2500</option>
+            <option value="2160p2398">2160p2398</option>
+            <option value="2160p2400">2160p2400</option>
+            <option value="2160p2500">2160p2500</option>
+            <option value="2160p2997">2160p2997</option>
+            <option value="2160p3000">2160p3000</option>
+            <option value="2160p5994">2160p5994</option>
+            <option value="2160p6000">2160p6000</option>
+            <option value="dci1080p2398">dci1080p2398</option>
+            <option value="dci1080p2400">dci1080p2400</option>
+            <option value="dci1080p2500">dci1080p2500</option>
+            <option value="dci2160p2398">dci2160p2398</option>
+            <option value="dci2160p2400">dci2160p2400</option>
+            <option value="dci2160p2500">dci2160p2500</option>
+        </select>
+        <div class="hint">Ce mode définit la taille du flux **ET** de la fenêtre d'affichage.</div>
+        
+        <label for="num-channels">Nombre de Canaux Vidéo (et de Fenêtres, Max 15) :</label>
+        <input type="number" id="num-channels" value="4" min="1" max="15" oninput="updateChannelSettings();">
+    </div>
+
+    <div class="param-group">
+        <h2>Coordonnées Absolues des Fenêtres</h2>
+        
+        <div class="hint warning">Utilisez ces champs pour positionner chaque fenêtre précisément sur votre/vos écran(s). Les valeurs par défaut sont pour une grille 2x2.</div>
+
+        <div id="channel-settings-container">
+            </div>
+    </div>
+
+    <div class="param-group">
+        <h2>Résultat `casparcg.config`</h2>
+        <div class="button-group">
+            <button onclick="generateXml()">Générer et Afficher le XML</button>
+            <button onclick="copyXml()">📋 Copier le XML</button>
+            <button onclick="downloadXml()">💾 Télécharger `casparcg.config`</button>
+        </div>
+        
+        <textarea id="xml-output" readonly></textarea>
+    </div>
+</div>
+
+<script>
+    // Dimensions des modes vidéo
+    const videoDimensions = {
+        '576p2500': { w: 768, h: 576 },
+        '720p2398': { w: 1280, h: 720 },
+        '720p2400': { w: 1280, h: 720 },
+        '720p2500': { w: 1280, h: 720 },
+        '720p2997': { w: 1280, h: 720 },
+        '720p3000': { w: 1280, h: 720 },
+        '720p5000': { w: 1280, h: 720 },
+        '720p5994': { w: 1280, h: 720 },
+        '720p6000': { w: 1280, h: 720 },
+        '1080i5000': { w: 1920, h: 1080 },
+        '1080i5994': { w: 1920, h: 1080 },
+        '1080i6000': { w: 1920, h: 1080 },
+        '1080p2398': { w: 1920, h: 1080 },
+        '1080p2400': { w: 1920, h: 1080 },
+        '1080p2500': { w: 1920, h: 1080 },
+        '1080p2997': { w: 1920, h: 1080 },
+        '1080p3000': { w: 1920, h: 1080 },
+        '1080p5000': { w: 1920, h: 1080 },
+        '1080p5994': { w: 1920, h: 1080 },
+        '1080p6000': { w: 1920, h: 1080 },
+        '1556p2398': { w: 2048, h: 1556 },
+        '1556p2400': { w: 2048, h: 1556 },
+        '1556p2500': { w: 2048, h: 1556 },
+        '2160p2398': { w: 3840, h: 2160 },
+        '2160p2400': { w: 3840, h: 2160 },
+        '2160p2500': { w: 3840, h: 2160 },
+        '2160p2997': { w: 3840, h: 2160 },
+        '2160p3000': { w: 3840, h: 2160 },
+        '2160p5000': { w: 3840, h: 2160 },
+        '2160p5994': { w: 3840, h: 2160 },
+        '2160p6000': { w: 3840, h: 2160 },
+        'dci1080p2398': { w: 1920, h: 1080 },
+        'dci1080p2400': { w: 1920, h: 1080 },
+        'dci1080p2500': { w: 1920, h: 1080 },
+        'dci2160p2398': { w: 3840, h: 2160 },
+        'dci2160p2400': { w: 3840, h: 2160 },
+        'dci2160p2500': { w: 3840, h: 2160 }
+    };
+
+    /** Génère les coordonnées par défaut. Utilise une grille N x M optimale. */
+    function generateDefaultCoords(dims, maxChannels) {
+        const coords = [];
+        // Calculer la meilleure grille (N x M) pour le nombre de canaux
+        let cols = Math.ceil(Math.sqrt(maxChannels));
+        let rows = Math.ceil(maxChannels / cols);
+
+        // Si 4 canaux (le défaut), forcer 2x2
+        if (maxChannels === 4) {
+             cols = 2;
+             rows = 2;
+        } else if (maxChannels <= 9) {
+            cols = 3;
+            rows = 3;
+        } else if (maxChannels <= 16) {
+            cols = 4;
+            rows = 4;
+        }
+        
+        for (let i = 0; i < maxChannels; i++) {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            
+            const x = col * dims.w;
+            const y = row * dims.h;
+
+            coords.push({ x: x, y: y, label: `Rangée ${row + 1}, Col ${col + 1}` });
+        }
+        return coords;
+    }
+
+    /** Met à jour les champs de coordonnées visibles et les valeurs par défaut */
+    function updateChannelSettings() {
+        const container = document.getElementById('channel-settings-container');
+        let numChannels = parseInt(document.getElementById('num-channels').value) || 0;
+        const videoMode = document.getElementById('video-mode').value;
+        const dimensions = videoDimensions[videoMode] || { w: 1920, h: 1080 };
+        
+        // Limiter le nombre de canaux à la borne max
+        if (numChannels > 15) {
+            numChannels = 15;
+            document.getElementById('num-channels').value = 15;
+        }
+
+        const defaultCoords = generateDefaultCoords(dimensions, numChannels);
+
+        let html = '';
+        for (let i = 1; i <= numChannels; i++) {
+            const defaultX = defaultCoords[i - 1].x;
+            const defaultY = defaultCoords[i - 1].y;
+            const label = defaultCoords[i - 1].label;
+
+            // Récupère les anciennes valeurs ou utilise la valeur par défaut
+            const currentX = (document.getElementById(`x${i}`) && document.getElementById(`x${i}`).value) ? document.getElementById(`x${i}`).value : defaultX;
+            const currentY = (document.getElementById(`y${i}`) && document.getElementById(`y${i}`).value) ? document.getElementById(`y${i}`).value : defaultY;
+            
+            html += `
+                <div class="channel-settings">
+                    <label>Fenêtre Canal ${i} (${label} - Taille: ${dimensions.w}x${dimensions.h})</label>
+                    <div class="coordinates">
+                        <input type="number" id="x${i}" value="${currentX}" min="0" placeholder="Position X (Largeur)" oninput="generateXml()">
+                        <input type="number" id="y${i}" value="${currentY}" min="0" placeholder="Position Y (Hauteur)" oninput="generateXml()">
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+        generateXml(); 
+    }
+
+    /** Génère le contenu XML complet basé sur les paramètres de l'utilisateur. */
+    function generateXml() {
+        try {
+            const mediaPath = document.getElementById('media-path').value || "media/";
+            const videoMode = document.getElementById('video-mode').value;
+            const numChannels = parseInt(document.getElementById('num-channels').value) || 0;
+            
+            let channelsXml = '';
+
+            // 1. Génération des blocs <channel>
+            for (let i = 1; i <= numChannels; i++) {
+                const xElement = document.getElementById(`x${i}`);
+                const yElement = document.getElementById(`y${i}`);
+                
+                const x = xElement ? xElement.value : 0; 
+                const y = yElement ? yElement.value : 0; 
+
+                const channelDims = videoDimensions[videoMode] || { w: 1920, h: 1080 };
+                const channelWidth = channelDims.w;
+                const channelHeight = channelDims.h;
+
+
+                channelsXml += `
+    <channel>
+      <video-mode>${videoMode}</video-mode>
+      <consumers>
+        <screen >
+          <borderless>true</borderless> 
+          <width>${channelWidth}</width> 
+          <height>${channelHeight}</height>
+          <x>${x}</x> <y>${y}</y>
+          <always-on-top>true</always-on-top>
+        </screen>
+        ${i === 1 ? '<system-audio />' : ''}
+      </consumers>
+    </channel>
+`;
+            }
+
+            // 2. Assemblage du XML final
+            const xml = `<?xml version="1.0" encoding="utf-8"?>
+
+<configuration>
+    <paths>
+        <media-path>${mediaPath}</media-path>
+        <log-path disable="false">log/</log-path>
+        <data-path>data/</data-path>
+        <template-path>template/</template-path>
+    </paths>
+    <lock-clear-phrase>secret</lock-clear-phrase>
+    <channels>
+        ${channelsXml.trim()}
+    </channels>
+    <controllers>
+        <tcp>
+            <port>5250</port>
+            <protocol>AMCP</protocol>
+        </tcp>
+    </controllers>
+    <amcp>
+        <media-server>
+            <host>localhost</host>
+            <port>8000</port>
+        </media-server>
+    </amcp>
+</configuration>
+`;
+
+            document.getElementById('xml-output').value = xml.trim();
+        } catch (e) {
+            console.error("Erreur lors de la génération XML:", e);
+            document.getElementById('xml-output').value = `Erreur de génération : ${e.message}. Vérifiez que tous les champs sont définis.`;
+        }
+    }
+    
+    /** Copie le contenu du XML dans le presse-papiers. */
+    function copyXml() {
+        const xmlOutput = document.getElementById('xml-output');
+        
+        if (!xmlOutput.value || xmlOutput.value.startsWith("Erreur")) {
+            alert("Veuillez générer un contenu XML valide avant de copier.");
+            return;
+        }
+
+        xmlOutput.select();
+        xmlOutput.setSelectionRange(0, 99999); 
+
+        try {
+            document.execCommand('copy');
+            alert("Configuration XML copiée dans le presse-papiers !");
+        } catch (err) {
+            console.error('Erreur de copie:', err);
+            alert("Impossible de copier automatiquement. Veuillez sélectionner le texte manuellement.");
+        }
+    }
+
+    /** Télécharge le fichier XML généré. */
+    function downloadXml() {
+        const xmlContent = document.getElementById('xml-output').value;
+        if (!xmlContent || xmlContent.startsWith("Erreur")) {
+            alert("Veuillez générer un contenu XML valide avant de télécharger.");
+            return;
+        }
+
+        const blob = new Blob([xmlContent], { type: 'text/xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'casparcg.config';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // Initialisation
+    window.onload = function() {
+        updateChannelSettings(); 
+    };
+</script>
+
+</body>
+</html>
